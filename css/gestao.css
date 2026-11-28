@@ -1,171 +1,276 @@
-/* ------------------------------
-   ESTILOS ESPECÍFICOS PARA GESTÃO
---------------------------------*/
+/* =========================================================
+   BARBEARIA SF — GESTÃO E RELATÓRIOS (visual profissional)
+   Carregado depois do admin.css (herda tokens e componentes).
+   Vários estilos da gestao.html/gestao.js são inline: por isso
+   alguns seletores usam #id e !important.
+   ========================================================= */
 
-/* Importa as variáveis do admin caso não estejam carregadas */
-:root {
-    --dourado: #d4af37;
-    --preto-claro: #1a1a1a;
-    --branco: #ffffff;
-}
-
-/* Container de Filtros */
+/* ---------- FILTROS ---------- */
 .form-gestao {
-    background: rgba(255, 255, 255, 0.08) !important;
-    /* Fundo levemente mais claro que o admin */
-    border: 1px solid var(--dourado);
-    padding: 25px;
-    border-radius: 12px;
-    display: flex;
-    gap: 20px;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    margin-bottom: 30px;
+  background: var(--surface-2) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: var(--radius) !important;
+  padding: 18px !important;
+  margin-bottom: 20px !important;
 }
 
-.campo-data {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    flex: 1;
-    min-width: 200px;
+.form-gestao > div {
+  gap: 14px !important;
 }
 
-.campo-data label {
-    color: var(--dourado);
-    font-weight: bold;
-    font-size: 0.9rem;
-    text-transform: uppercase;
+.form-gestao label {
+  display: block !important;
+  color: var(--muted) !important;
+  font-size: 0.72rem !important;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 6px !important;
 }
 
-/* --- O SEGREDO DO CALENDÁRIO VISÍVEL --- */
-input[type="date"] {
-    background-color: var(--preto-claro);
-    border: 1px solid #444;
-    color: var(--branco) !important;
-    /* Texto branco */
-    padding: 12px;
-    border-radius: 8px;
-    font-size: 1rem;
-    outline: none;
-    width: 100%;
-    cursor: pointer;
-    transition: 0.3s;
+/* campos de data (estilo inline na HTML) */
+input[type="date"],
+#filtro-inicio,
+#filtro-fim {
+  background: var(--field) !important;
+  border: 1px solid var(--line-strong) !important;
+  color: var(--text) !important;
+  padding: 10px 12px !important;
+  border-radius: var(--radius-sm) !important;
+  font-size: 0.9rem !important;
+  min-width: 160px;
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.18s, box-shadow 0.18s;
 }
 
-input[type="date"]:focus {
-    border-color: var(--dourado);
-    box-shadow: 0 0 8px rgba(212, 175, 55, 0.3);
+input[type="date"]:focus,
+#filtro-inicio:focus,
+#filtro-fim:focus {
+  border-color: var(--gold) !important;
+  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.16);
 }
 
-/* FORÇA O ÍCONE DO CALENDÁRIO A FICAR BRANCO/DOURADO */
 input[type="date"]::-webkit-calendar-picker-indicator {
-    filter: invert(1);
-    /* Inverte o preto para branco */
-    cursor: pointer;
-    padding: 5px;
-    border-radius: 4px;
-    transition: 0.2s;
+  filter: invert(0.85);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 6px;
+  transition: background 0.18s;
 }
 
 input[type="date"]::-webkit-calendar-picker-indicator:hover {
-    background-color: rgba(212, 175, 55, 0.2);
+  background-color: var(--gold-soft);
 }
 
-/* Estilo para os botões da gestão */
+/* ---------- FILTRO DE PAGAMENTO (chips) ---------- */
+#container-filtro-pagamento {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px !important;
+  margin-top: 0 !important;
+}
+
+#container-filtro-pagamento .custom-option {
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: var(--field);
+  color: var(--muted);
+  border: 1px solid var(--line-strong);
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.18s, color 0.18s, border-color 0.18s;
+}
+
+#container-filtro-pagamento .custom-option:hover:not(.selected) {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: var(--gold-line);
+  color: var(--text);
+}
+
+#container-filtro-pagamento .custom-option.selected {
+  background: var(--gold-soft);
+  color: var(--gold);
+  border-color: var(--gold);
+  font-weight: 600;
+}
+
+/* ---------- BOTÕES ---------- */
 .btns-gestao {
-    display: flex;
-    gap: 10px;
-}
-
-/* Card de Resultado Financeiro mais chamativo */
-.resultado-card {
-    background: linear-gradient(145deg, #1a1a1a, #0d0d0d);
-    border-left: 5px solid var(--dourado);
-    padding: 30px;
-    border-radius: 10px;
-    margin-top: 20px;
-    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
-}
-
-#total-valor {
-    font-family: 'Cinzel Decorative', serif;
-    letter-spacing: 1px;
-    text-shadow: 0 0 10px rgba(46, 204, 113, 0.3);
+  display: flex;
+  gap: 10px;
 }
 
 #btn-filtrar,
 #btn-limpar {
-    min-width: 120px;
-    /* Garante que ambos tenham no mínimo esse tamanho */
-    height: 45px;
-    /* Garante que a altura seja idêntica */
-    display: flex;
-    justify-content: center;
-    align-items: center;
+  min-width: 120px;
+  height: 42px;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
 }
 
-/* --- DEFINIÇÃO DAS ANIMAÇÕES --- */
-
-/* Fade de baixo para cima (mais elegante) */
-@keyframes fadeInUp {
-    from {
-        opacity: 0;
-        transform: translateY(20px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
+/* "Limpar" vira botão secundário (a classe btn-delete é vermelha) */
+#btn-limpar {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  font-size: 0.9rem;
+  font-weight: 600;
 }
 
-/* Fade simples */
-@keyframes fadeIn {
-    from {
-        opacity: 0;
-    }
-
-    to {
-        opacity: 1;
-    }
+#btn-limpar:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  border-color: var(--text);
 }
 
-/* --- APLICAÇÃO NAS SEÇÕES --- */
-
-/* Faz o container principal aparecer suavemente ao abrir a página */
-.admin-container {
-    animation: fadeInUp 0.6s ease-out;
+/* ---------- RESUMO FINANCEIRO (KPI) ---------- */
+#resumo-financeiro {
+  position: relative;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: center;
+  gap: 4px;
+  text-align: left !important;
+  padding: 22px 24px !important;
+  margin-bottom: 20px !important;
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.10), rgba(212, 175, 55, 0.02) 60%), var(--surface-2) !important;
+  border: 1px solid var(--gold-line) !important;
+  border-radius: 14px !important;
+  overflow: hidden;
 }
 
-/* Faz os cards de agendamento e resultados aparecerem com fade quando surgirem */
-.admin-card,
-.resultado-card {
-    animation: fadeIn 0.5s ease-in-out;
+#resumo-financeiro::before {
+  content: "Faturamento no período";
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
 }
 
-/* Classe utilitária para aplicar via JavaScript se necessário */
-.efeito-fade {
-    animation: fadeIn 0.5s ease-in-out;
+#total-valor {
+  font-family: 'Inter', system-ui, sans-serif !important;
+  font-size: 2.6rem !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em !important;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  text-shadow: none !important;
+  color: var(--text) !important;
 }
 
-.btn-save,
-.btn-delete,
-.btn-logout,
-input[type="date"] {
-    transition: all 0.3s ease;
-    /* Faz qualquer mudança levar 0.3 segundos */
+#total-servicos {
+  font-size: 0.9rem !important;
+  color: var(--muted) !important;
+  opacity: 1 !important;
+  margin-top: 2px !important;
 }
 
-.btn-save:hover {
-    transform: scale(1.02);
-    /* Aumenta levemente */
-    box-shadow: 0 0 15px rgba(46, 204, 113, 0.4);
-    /* Brilha verde */
+/* ---------- HISTÓRICO (cards renderizados pelo JS com estilo inline) ---------- */
+#lista-historico {
+  gap: 10px;
 }
 
-.btn-delete:hover {
-    transform: scale(1.02);
-    box-shadow: 0 0 15px rgba(230, 57, 70, 0.4);
-    /* Brilha vermelho */
+#lista-historico .admin-card {
+  margin-bottom: 0 !important;
+  padding: 14px 18px !important;
+  background: var(--surface-2) !important;
+  border-top: 1px solid var(--line) !important;
+  border-right: 1px solid var(--line) !important;
+  border-bottom: 1px solid var(--line) !important;
+  /* border-left fica com o estilo inline do JS (cor por forma de pagamento) */
+  border-radius: var(--radius) !important;
+}
+
+#lista-historico .admin-card strong {
+  font-weight: 600;
+}
+
+/* chip da forma de pagamento */
+#lista-historico .admin-card span[style*="uppercase"] {
+  background: transparent !important;
+  border-radius: 999px !important;
+  padding: 2px 9px !important;
+  font-size: 10px !important;
+  letter-spacing: 0.06em;
+}
+
+#lista-historico .admin-card small {
+  display: inline-block;
+  margin-top: 4px;
+  color: var(--muted);
+  opacity: 1 !important;
+}
+
+/* valor à direita */
+#lista-historico .admin-card span[style*="2ecc71"] {
+  color: #4ade80 !important;
+  font-size: 1.05rem !important;
+  font-weight: 600 !important;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* botão "Confirmar Recebimento" (inline no JS) */
+#lista-historico .admin-card button {
+  background: var(--green-soft) !important;
+  color: #4ade80 !important;
+  border: 1px solid rgba(46, 204, 113, 0.4) !important;
+  border-radius: var(--radius-sm) !important;
+  padding: 7px 12px !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  margin-top: 10px !important;
+  cursor: pointer;
+  transition: background 0.18s, color 0.18s;
+}
+
+#lista-historico .admin-card button:hover {
+  background: var(--verde) !important;
+  color: #06210f !important;
+}
+
+/* estado vazio */
+#lista-historico > p {
+  color: var(--faint);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+  opacity: 1 !important;
+}
+
+/* ---------- RESPONSIVO ---------- */
+@media (max-width: 768px) {
+  .form-gestao > div {
+    flex-direction: column;
+    align-items: stretch !important;
+  }
+
+  .form-gestao > div > div {
+    width: 100%;
+  }
+
+  .form-gestao > div > div:last-child {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  #filtro-inicio,
+  #filtro-fim {
+    width: 100% !important;
+  }
+
+  #total-valor {
+    font-size: 2.1rem !important;
+  }
+
+  #lista-historico .admin-card {
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 10px;
+  }
 }

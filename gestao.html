@@ -51,12 +51,28 @@
 </head>
 
 <body id="gestao-body" style="display: none;">
-    <div class="admin-container">
+    <div class="admin-container gestao-layout">
         <header>
             <h1>📊 Gestão e Relatórios</h1>
             <button onclick="window.location.href='admin.html'" class="btn-logout">Voltar ao Painel</button>
         </header>
 
+        <!-- MENU LATERAL: os links levam ao painel (admin.html#aba) -->
+        <nav class="admin-nav">
+            <a href="admin.html#agendamentos">Agendamentos</a>
+            <a href="admin.html#bloquear">Bloquear Horários</a>
+            <a href="admin.html#agendar">Agendar Cliente</a>
+            <a href="admin.html#servicos">Serviços</a>
+            <a href="admin.html#folga">Folga</a>
+            <a href="admin.html#datas">📆 Datas Especiais</a>
+            <a href="admin.html#clientes">Clientes Bloqueados</a>
+            <a href="admin.html#assinaturas">📋 Assinaturas</a>
+            <a href="admin.html#planos">💈 Gerenciar Planos</a>
+            <a href="gestao.html" class="active" aria-current="page">📊 Gestão</a>
+            <a href="monitor.html" target="_blank" rel="noopener">📺 Monitor</a>
+        </nav>
+
+        <section class="gestao-conteudo">
         <div class="form-gestao"
             style="background: rgba(255,255,255,0.05); padding: 20px; border-radius: 8px; margin-bottom: 20px;">
             <div style="display: flex; gap: 15px; align-items: flex-end; flex-wrap: wrap;">
@@ -105,6 +121,7 @@
                     dados.</p>
             </div>
         </main>
+        </section>
     </div>
     <div id="modal-confirmar-pagamento" class="confirm-overlay"
         style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:1000; justify-content:center; align-items:center;">
@@ -113,7 +130,7 @@
             <h3 style="color:#d4af37; margin-bottom:15px;">💰 Confirmar Pagamento</h3>
             <p id="msg-pagamento" style="color:#fff; margin-bottom:20px;">Deseja confirmar o pagamento do cliente:
                 <br><strong id="nome-cliente-confirm"></strong>?</p>
-    
+
             <div style="display: flex; flex-direction: column; gap: 10px;">
                 <button id="btn-pago-digital"
                     style="background:#4db8ff; color:white; border:none; padding:12px; border-radius:5px; cursor:pointer; font-weight:bold;">Confirmar
@@ -126,7 +143,7 @@
             </div>
         </div>
     </div>
-    
+
     <script type="module" src="js/gestao.js"></script>
 </body>
 

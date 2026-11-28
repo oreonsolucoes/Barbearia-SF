@@ -1105,3 +1105,11 @@ setInterval(() => { carregarAgendamentos(); }, 3600000);
 window.gerenciarAbas = gerenciarAbas;
 window.carregarAgendamentos = carregarAgendamentos;
 window.gerarGradeBloqueio = gerarGradeBloqueio;
+
+// --- ABRIR ABA PELO LINK (ex.: admin.html#servicos, usado no menu da Gestão) ---
+const hashParaBotao = {
+  agendamentos: 'btn-agendamentos', bloquear: 'btn-bloqueio', agendar: 'btn-agendar-manual',
+  servicos: 'btn-servicos', folga: 'btn-recesso', datas: 'btn-datas-esp',
+  clientes: 'btn-clientes-bloq', assinaturas: 'btn-assinaturas', planos: 'btn-ger-planos'
+};
+document.getElementById(hashParaBotao[location.hash.slice(1)])?.click();
