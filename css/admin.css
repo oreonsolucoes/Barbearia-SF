@@ -315,11 +315,13 @@ button:active:not(:disabled) {
   width: 100%;
   max-width: 1100px;
   margin: 0 auto;
-  background: var(--surface);
+  background: rgba(19, 19, 21, 0.55); /* translúcido: as partículas aparecem por trás */
   border: 1px solid var(--line);
   border-radius: 18px;
   padding: 28px;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   animation: fadeInUp 0.45s ease-out;
@@ -1398,7 +1400,7 @@ button:active:not(:disabled) {
     padding: 0;
     /* faixa lateral escura em toda a altura do card */
     background:
-      linear-gradient(to right, #0e0e10 0, #0e0e10 247px, var(--line) 247px, var(--line) 248px, var(--surface) 248px);
+      linear-gradient(to right, rgba(14, 14, 16, 0.68) 0, rgba(14, 14, 16, 0.68) 247px, var(--line) 247px, var(--line) 248px, rgba(19, 19, 21, 0.55) 248px);
   }
 
   /* cabeçalho ocupa a largura toda, acima do menu */
@@ -1407,7 +1409,7 @@ button:active:not(:disabled) {
     margin: 0;
     padding: 18px 28px;
     border-bottom: 1px solid var(--line);
-    background: var(--surface); /* cobre a faixa lateral escura */
+    background: rgba(19, 19, 21, 0.94); /* cobre a faixa lateral escura */
     border-radius: 18px 18px 0 0;
   }
 
@@ -1577,4 +1579,14 @@ button:active:not(:disabled) {
 #admin-section #btn-limpar-datas-esp-passadas:hover {
   color: var(--text);
   border-color: var(--text);
+}
+
+/* ---------- PARTÍCULAS DE FUNDO (js/particles.js) ---------- */
+#fundo-particulas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
 }
