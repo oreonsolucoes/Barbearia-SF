@@ -1590,3 +1590,242 @@ button:active:not(:disabled) {
   z-index: 0;
   pointer-events: none;
 }
+
+/* ---------- BUSCA COM LUPA (campo desliza ao clicar) ---------- */
+.busca-deslizante {
+  display: flex;
+  align-items: center;
+  align-self: flex-end;
+  min-height: 42px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--field);
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+
+.busca-deslizante.aberta {
+  border-color: var(--gold-line);
+  box-shadow: 0 0 0 3px var(--gold-soft);
+}
+
+.busca-deslizante .busca-toggle {
+  flex: none;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  color: var(--gold) !important;
+  cursor: pointer;
+  box-shadow: none !important;
+  transition: background 0.18s, transform 0.18s;
+}
+
+.busca-deslizante .busca-toggle:hover {
+  background: var(--gold-soft) !important;
+}
+
+.busca-deslizante.aberta .busca-toggle svg {
+  transform: scale(1.05);
+}
+
+.busca-deslizante .busca-campo {
+  display: flex;
+  align-items: center;
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition: max-width 0.32s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease;
+}
+
+.busca-deslizante.aberta .busca-campo {
+  max-width: 360px;
+  opacity: 1;
+}
+
+.busca-deslizante .busca-campo input {
+  width: 290px !important;
+  min-width: 0;
+  height: 40px;
+  padding: 0 4px 0 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--text);
+  font-size: 0.92rem;
+  outline: none;
+}
+
+.busca-deslizante .busca-limpar {
+  flex: none;
+  display: none !important;
+  width: 28px;
+  height: 28px;
+  margin: 0 8px 0 2px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: var(--muted) !important;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.busca-deslizante.tem-texto .busca-limpar {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+}
+
+.busca-deslizante .busca-limpar:hover {
+  background: var(--gold-soft) !important;
+  color: var(--gold) !important;
+}
+
+.busca-linha {
+  display: flex;
+  margin-bottom: 16px;
+}
+
+.busca-resumo {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--gold-line);
+  border-radius: var(--radius-sm);
+  background: var(--gold-soft);
+  color: var(--text);
+  font-size: 0.85rem;
+}
+
+#resumo-financeiro[data-modo="busca"]::before {
+  content: "Total da busca";
+}
+
+@media (max-width: 600px) {
+  .busca-deslizante.aberta {
+    flex: 1 1 100%;
+  }
+  .busca-deslizante.aberta .busca-campo {
+    flex: 1;
+    max-width: none;
+  }
+  .busca-deslizante .busca-campo input {
+    width: 100% !important;
+  }
+}
+
+/* ---------- APLICAR PREÇOS ATUAIS AOS AGENDAMENTOS (aba Serviços) ---------- */
+.reajuste-box {
+  margin-top: 28px;
+  padding: 20px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.reajuste-box h3 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text) !important;
+}
+
+.reajuste-box > p {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.reajuste-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.reajuste-linha label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.reajuste-resumo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 18px 0 14px;
+}
+
+.reajuste-resumo > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.reajuste-resumo strong {
+  font-size: 1.4rem;
+  color: var(--gold);
+}
+
+.reajuste-resumo span {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.reajuste-tabela {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 14px;
+  font-size: 0.86rem;
+}
+
+.reajuste-tabela th,
+.reajuste-tabela td {
+  padding: 9px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+
+.reajuste-tabela th {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.reajuste-msg {
+  margin: 10px 0;
+  font-size: 0.88rem;
+  color: var(--text);
+}
+
+.reajuste-aviso {
+  color: #e0a458;
+}
+
+.reajuste-ok {
+  color: var(--verde);
+}
+
+#reajuste-resultado .btn-save {
+  margin-top: 6px;
+}

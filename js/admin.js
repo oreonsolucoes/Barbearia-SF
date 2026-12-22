@@ -1,6 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js";
 import { getDatabase, ref, onValue, get, push, remove, update, set, onChildAdded } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-database.js";
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-auth.js";
+import { criarFiltroBusca, iniciarBuscaDeslizante } from "./busca.js";
 
 // ═══════════════════════════════════════════════════════════
 // CICLO MENSAL BASEADO NA DATA DE APROVAÇÃO
@@ -119,39 +120,71 @@ function exibirModalNovoAgendamento(ag) {
 }
 
 // --- 2️⃣ AGENDAMENTOS ---
+// Uma única assinatura do Firebase; a lista é redesenhada a partir do cache
+// (filtro de data, busca e "ocultar passados" só chamam renderizarAgendamentos).
+let cacheAgendamentos = null;
+let assinouAgendamentos = false;
+const LIMITE_BUSCA = 100;
+
 function carregarAgendamentos() {
-  onValue(agendamentosRef, (snapshot) => {
+  if (!assinouAgendamentos) {
+    assinouAgendamentos = true;
+    onValue(agendamentosRef, (snapshot) => {
+      cacheAgendamentos = snapshot.val();
+      renderizarAgendamentos();
+    });
+  } else {
+    renderizarAgendamentos();
+  }
+}
+
+function renderizarAgendamentos() {
     if (!listaAgendamentos) return;
     listaAgendamentos.innerHTML = "";
-    const data = snapshot.val();
+    const data = cacheAgendamentos;
     if (!data) return;
 
     const dataSelecionada = filtroData.value;
-    const termoBusca = buscaCliente.value.toLowerCase();
+    const filtroBusca = criarFiltroBusca(buscaCliente ? buscaCliente.value : "");
+    const buscando = !!filtroBusca;
     const agora = new Date();
     const minutosAtuais = (agora.getHours() * 60) + agora.getMinutes();
 
-    const itens = Object.entries(data)
+    let itens = Object.entries(data)
       .filter(([id, ag]) => {
         if (!ag || !ag.hora || !ag.data) return false;
         if (ag.servicoId === "bloqueio") return false;
+        // Com busca ativa: procura em TODAS as datas (ignora o filtro de data e de horários passados)
+        if (buscando) return filtroBusca(ag);
         const [hAg, mAg] = ag.hora.split(":").map(Number);
         const minutosAg = (hAg * 60) + mAg;
-        const nomeAg = (ag.cliente || "").toLowerCase();
-        const foneAg = (ag.whatsapp || "");
         const matchesData = ag.data === dataSelecionada;
-        const matchesBusca = nomeAg.includes(termoBusca) || foneAg.includes(termoBusca);
         let matchesHorario = true;
         if (togglePassados && togglePassados.checked && ag.data === hojeISO) {
           matchesHorario = minutosAg >= minutosAtuais;
         }
-        return matchesData && matchesBusca && matchesHorario;
+        return matchesData && matchesHorario;
       })
-      .sort(([, a], [, b]) => a.hora.localeCompare(b.hora));
+      .sort(([, a], [, b]) => buscando
+        ? (b.data.localeCompare(a.data) || b.hora.localeCompare(a.hora))
+        : a.hora.localeCompare(b.hora));
 
     if (itens.length === 0) {
-      listaAgendamentos.innerHTML = "<p style='text-align:center;padding:20px;opacity:0.6;'>Nenhum agendamento para este filtro.</p>";
+      listaAgendamentos.innerHTML = buscando
+        ? "<p style='text-align:center;padding:20px;opacity:0.6;'>Nada encontrado em nenhuma data.</p>"
+        : "<p style='text-align:center;padding:20px;opacity:0.6;'>Nenhum agendamento para este filtro.</p>";
       return;
+    }
+
+    if (buscando) {
+      const total = itens.length;
+      itens = itens.slice(0, LIMITE_BUSCA);
+      const aviso = document.createElement("p");
+      aviso.className = "busca-resumo";
+      aviso.textContent = total > LIMITE_BUSCA
+        ? `🔍 ${total} resultados em todas as datas — mostrando os ${LIMITE_BUSCA} mais recentes. Refine a busca para ver outros.`
+        : `🔍 ${total} ${total === 1 ? "resultado" : "resultados"} em todas as datas`;
+      listaAgendamentos.appendChild(aviso);
     }
 
     itens.forEach(([id, ag]) => {
@@ -175,7 +208,7 @@ function carregarAgendamentos() {
 
       card.innerHTML = `
         <div>
-          <strong>${ag.hora} — ${ag.cliente}</strong>${badgePlano}<br>
+          <strong>${buscando ? `${dataBR} · ` : ""}${ag.hora} — ${ag.cliente}</strong>${badgePlano}<br>
           <small>${nomeServico}</small><br>
           <div class="dropdown-servico">
             <button class="dropdown-btn-servico">${nomeServico}</button>
@@ -204,7 +237,6 @@ function carregarAgendamentos() {
       const dropdownContainer = card.querySelector('.dropdown-servico');
       if (dropdownContainer) criarDropdownServico(dropdownContainer, nomeServico, id);
     });
-  });
 }
 
 function criarDropdownServico(container, servicoAtual, agendamentoId) {
@@ -331,6 +363,149 @@ function carregarServicos() {
     }
   });
 }
+
+// --- 5️⃣-B APLICAR OS PREÇOS ATUAIS AOS AGENDAMENTOS A PARTIR DE UMA DATA ---
+// Cada agendamento guarda o preço do momento em que foi marcado (valor / valorFinal).
+// Quando os preços mudam, esta rotina recalcula os agendamentos da data escolhida em diante.
+// - Antes dessa data nada é alterado.
+// - Planos/assinaturas e bloqueios são ignorados.
+// - Extras e descontos lançados à mão (valorExtra) são mantidos: valorFinal = preço atual + valorExtra.
+// - Guarda valorAnterior / valorFinalAnterior para poder desfazer.
+const reajusteData   = document.getElementById('reajuste-data');
+const reajusteSaida  = document.getElementById('reajuste-resultado');
+const btnReajustePrev = document.getElementById('btn-reajuste-previa');
+
+const escHtml = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const normNome = (t) => String(t ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+const brl = (n) => 'R$ ' + Number(n).toFixed(2).replace('.', ',');
+const dataBRde = (iso) => String(iso).split('-').reverse().join('/');
+
+async function calcularReajuste(dataCorte) {
+  const [snapAg, snapServ] = await Promise.all([get(agendamentosRef), get(ref(db, 'servicos'))]);
+  const ags = snapAg.val() || {};
+  const servs = snapServ.val() || {};
+  const porNome = {};
+  Object.values(servs).forEach((sv) => { if (sv && sv.nome) porNome[normNome(sv.nome)] = sv; });
+
+  const mudancas = [];
+  const semServico = {};
+  let planos = 0, jaAtualizados = 0, noPeriodo = 0;
+
+  for (const [id, ag] of Object.entries(ags)) {
+    if (!ag || typeof ag !== 'object' || !ag.data || ag.data < dataCorte) continue;
+    if (ag.servicoId === 'bloqueio' || ag.formaPagamento === 'bloqueio') continue;
+    if (ag.ehPlano || ag.planoId || String(ag.servicoId || '').startsWith('plano_')) { planos++; continue; }
+
+    const serv = servs[ag.servicoId] || porNome[normNome(ag.servicoNome || ag.servico)];
+    if (!serv) {
+      const nome = ag.servicoNome || ag.servicoId || '(sem serviço)';
+      semServico[nome] = (semServico[nome] || 0) + 1;
+      continue;
+    }
+    const base = Number(serv.preco);
+    if (isNaN(base)) continue;
+    noPeriodo++;
+
+    const extra = Number(ag.valorExtra) || 0;
+    const novoValor = base;
+    const novoFinal = base + extra;
+    const velhoValor = Number(ag.valor);
+    const velhoFinal = Number(ag.valorFinal ?? ag.valor);
+    if (velhoValor === novoValor && velhoFinal === novoFinal) { jaAtualizados++; continue; }
+
+    mudancas.push({
+      id, data: ag.data, cliente: ag.cliente || '', servico: String(serv.nome || '').trim(),
+      velhoValor, velhoFinal, novoValor, novoFinal,
+      temAnterior: ag.valorAnterior !== undefined
+    });
+  }
+  return { mudancas, semServico, planos, jaAtualizados, noPeriodo };
+}
+
+async function previaReajuste() {
+  const corte = reajusteData.value;
+  if (!corte) { alert('Escolha a data inicial.'); return; }
+  reajusteSaida.innerHTML = '<p class="reajuste-msg">Calculando…</p>';
+  btnReajustePrev.disabled = true;
+  try {
+    const r = await calcularReajuste(corte);
+    const antes = r.mudancas.reduce((t, m) => t + (isNaN(m.velhoFinal) ? 0 : m.velhoFinal), 0);
+    const depois = r.mudancas.reduce((t, m) => t + m.novoFinal, 0);
+    const dif = depois - antes;
+
+    const porServ = {};
+    r.mudancas.forEach((m) => {
+      const g = porServ[m.servico] || (porServ[m.servico] = { n: 0, velhos: new Set(), novo: m.novoValor });
+      g.n++; g.velhos.add(m.velhoValor);
+    });
+
+    let html = `<div class="reajuste-resumo">
+      <div><strong>${r.noPeriodo}</strong><span>agendamentos desde ${dataBRde(corte)}</span></div>
+      <div><strong>${r.mudancas.length}</strong><span>a atualizar</span></div>
+      <div><strong>${r.jaAtualizados}</strong><span>já estão com o preço atual</span></div>
+    </div>`;
+
+    if (r.mudancas.length) {
+      html += `<table class="reajuste-tabela"><thead><tr><th>Serviço</th><th>Qtd.</th><th>Preço gravado</th><th>Preço atual</th></tr></thead><tbody>` +
+        Object.entries(porServ).sort((a, b) => b[1].n - a[1].n).map(([nome, g]) =>
+          `<tr><td>${escHtml(nome)}</td><td>${g.n}</td><td>${[...g.velhos].map(brl).join(' / ')}</td><td>${brl(g.novo)}</td></tr>`).join('') +
+        `</tbody></table>
+        <p class="reajuste-msg">Total desses agendamentos: <strong>${brl(antes)}</strong> → <strong>${brl(depois)}</strong> (${dif >= 0 ? '+' : '−'}${brl(Math.abs(dif))})</p>
+        <button type="button" id="btn-reajuste-aplicar" class="btn-save">Aplicar em ${r.mudancas.length} agendamento${r.mudancas.length === 1 ? '' : 's'}</button>`;
+    } else {
+      html += `<p class="reajuste-msg">Nada a atualizar: os agendamentos dessa data em diante já estão com o preço atual.</p>`;
+    }
+    if (r.planos) html += `<p class="reajuste-msg reajuste-aviso">${r.planos} agendamento(s) de plano foram ignorados (o valor vem do plano).</p>`;
+    const sem = Object.entries(r.semServico);
+    if (sem.length) html += `<p class="reajuste-msg reajuste-aviso">Sem serviço correspondente (não alterados): ${sem.map(([n, q]) => `${escHtml(n)} (${q})`).join(', ')}.</p>`;
+
+    reajusteSaida.innerHTML = html;
+    const btnAplicar = document.getElementById('btn-reajuste-aplicar');
+    if (btnAplicar) btnAplicar.onclick = aplicarReajuste;
+  } catch (e) {
+    console.error(e);
+    reajusteSaida.innerHTML = '<p class="reajuste-msg reajuste-aviso">Não foi possível calcular. Tente novamente.</p>';
+  } finally {
+    btnReajustePrev.disabled = false;
+  }
+}
+
+async function aplicarReajuste() {
+  const corte = reajusteData.value;
+  const btn = document.getElementById('btn-reajuste-aplicar');
+  if (btn) btn.disabled = true;
+  try {
+    // recalcula na hora de gravar, para não aplicar uma prévia desatualizada
+    const { mudancas } = await calcularReajuste(corte);
+    if (!mudancas.length) { reajusteSaida.innerHTML = '<p class="reajuste-msg">Nada a atualizar.</p>'; return; }
+    if (!confirm(`Atualizar o valor de ${mudancas.length} agendamento(s) a partir de ${dataBRde(corte)} para o preço atual dos serviços?\n\nOs anteriores a essa data não mudam.`)) {
+      if (btn) btn.disabled = false;
+      return;
+    }
+    const agora = new Date().toISOString();
+    for (let i = 0; i < mudancas.length; i += 100) {
+      const lote = {};
+      mudancas.slice(i, i + 100).forEach((m) => {
+        const c = `agendamentos/${m.id}`;
+        lote[`${c}/valor`] = m.novoValor;
+        lote[`${c}/valorFinal`] = m.novoFinal;
+        if (!m.temAnterior) {
+          lote[`${c}/valorAnterior`] = isNaN(m.velhoValor) ? null : m.velhoValor;
+          lote[`${c}/valorFinalAnterior`] = isNaN(m.velhoFinal) ? null : m.velhoFinal;
+        }
+        lote[`${c}/reajustadoEm`] = agora;
+      });
+      await update(ref(db), lote);
+    }
+    reajusteSaida.innerHTML = `<p class="reajuste-msg reajuste-ok">✔️ ${mudancas.length} agendamento(s) atualizados. A Gestão já usa os novos valores.</p>`;
+  } catch (e) {
+    console.error(e);
+    alert('Erro ao gravar. Nada foi perdido; tente aplicar novamente.');
+    if (btn) btn.disabled = false;
+  }
+}
+
+if (btnReajustePrev) btnReajustePrev.onclick = previaReajuste;
 
 // --- 6️⃣ NAVEGAÇÃO ENTRE ABAS ---
 const btnTabAg          = document.getElementById('btn-agendamentos');
@@ -571,7 +746,7 @@ if (formServico) formServico.onsubmit = (e) => {
   }).then(() => { formServico.reset(); alert("Serviço cadastrado!"); });
 };
 if (filtroData) filtroData.onchange = () => { carregarAgendamentos(); if (document.getElementById('sec-bloqueio').style.display === 'block') gerarGradeBloqueio(); };
-if (buscaCliente) buscaCliente.oninput = carregarAgendamentos;
+iniciarBuscaDeslizante(document.getElementById('busca-agendamentos'), carregarAgendamentos);
 if (togglePassados) togglePassados.onchange = carregarAgendamentos;
 
 // --- 8.1 AGENDAMENTO MANUAL ---

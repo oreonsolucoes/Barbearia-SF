@@ -121,8 +121,12 @@
             <label for="filtro-data">Data:</label>
             <input type="date" id="filtro-data">
           </div>
-          <div class="filter-group">
-            <input type="text" id="pesquisa-cliente" placeholder="🔍 Buscar nome ou telefone...">
+          <div class="busca-deslizante" id="busca-agendamentos">
+            <button type="button" class="busca-toggle" aria-label="Pesquisar" aria-expanded="false" title="Pesquisar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button>
+            <div class="busca-campo">
+              <input type="text" id="pesquisa-cliente" placeholder="Nome, telefone, data, serviço…" autocomplete="off" enterkeyhint="search">
+              <button type="button" class="busca-limpar" aria-label="Limpar busca">×</button>
+            </div>
           </div>
           <div class="switch-container">
             <span>Ocultar horários passados</span>
@@ -183,6 +187,18 @@
           <button type="submit" class="btn-save">Salvar Serviço</button>
         </form>
         <div id="lista-servicos" class="lista"></div>
+
+        <div class="reajuste-box">
+          <h3>🔄 Aplicar preços atuais aos agendamentos</h3>
+          <p>Depois de mudar os preços, use aqui para atualizar os agendamentos a partir de uma data. Os anteriores a ela não mudam; planos e bloqueios são ignorados e extras/descontos lançados à mão são mantidos.</p>
+          <div class="reajuste-linha">
+            <label for="reajuste-data">A partir de
+              <input type="date" id="reajuste-data" value="2026-12-01">
+            </label>
+            <button type="button" id="btn-reajuste-previa" class="btn-edit-ordem">Ver prévia</button>
+          </div>
+          <div id="reajuste-resultado"></div>
+        </div>
       </section>
 
       <!-- SEÇÃO: RECESSO -->
